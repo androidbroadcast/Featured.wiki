@@ -41,3 +41,17 @@ fun DebugMenuScreen(configValues: ConfigValues) {
 ```
 
 The screen lists all registered flags with their current values and sources. Tapping a flag opens an inline editor to set an override. The override is written through `configValues.override(…)` and persists until `configValues.resetOverride(…)` or `configValues.clearOverrides()` is called.
+
+## Screenshots
+
+### Flag list
+
+All 5 registered flags grouped by category (ui, Other, promotions, checkout). Boolean flags show a toggle with their source badge (LOCAL or DEFAULT).
+
+![Feature Flags debug screen — full list](images/debug-ui-list.png)
+
+### Overriding a flag
+
+`main_button_red` toggled to OFF. The toggle turns grey, the LOCAL badge stays, and a Reset link appears below to restore the default.
+
+![Feature Flags debug screen — main_button_red overridden to false](images/debug-ui-override.png)
