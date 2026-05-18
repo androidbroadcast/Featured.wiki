@@ -32,8 +32,45 @@ featured {
 |---|---|---|
 | `boolean(key, default = …)` | `Boolean` | `fun ConfigValues.isXxxEnabled(): Boolean` (for boolean), or `fun ConfigValues.getXxx(): ConfigValue<Boolean>` |
 | `int(key, default = …)` | `Int` | `fun ConfigValues.getXxx(): Int` |
+| `enum(key, typeFqn, default)` | user-defined `Enum<T>` | `fun ConfigValues.getXxx(): T` |
 
 Other types may be available — check the plugin's DSL for the full list. The documented types above are stable.
+
+## Enum flags — runtime requirement
+
+Declaring an enum flag generates a typed `ConfigParam<E>`, but at runtime every **storage-backed local provider** must have an `enumConverter<E>()` registered via `registerConverter(...)` **before** the first read or write. Otherwise the provider throws `IllegalArgumentException` synchronously.
+
+This applies to:
+- `DataStoreConfigValueProvider`
+- `JavaPreferencesConfigValueProvider`
+- `SharedPreferencesProviderConfig`
+
+`FirebaseConfigValueProvider` handles enums automatically via reflection — no registration needed.
+
+`NSUserDefaultsConfigValueProvider` does not support enums at this time — it has no converter API. See [Known Limitations](Known-Limitations) for the iOS workaround.
+
+Example:
+
+```kotlin
+// Gradle DSL — declaration
+featured {
+    localFlags {
+        enum(
+            key = "checkout_variant",
+            typeFqn = "com.example.CheckoutVariant",
+            default = "LEGACY",
+        )
+    }
+}
+```
+
+```kotlin
+// Runtime — required wiring for non-Firebase local providers
+val provider = DataStoreConfigValueProvider(dataStore).apply {
+    registerConverter(enumConverter<CheckoutVariant>())
+}
+val configValues = ConfigValues(localProvider = provider)
+```
 
 ## Optional metadata fields
 
