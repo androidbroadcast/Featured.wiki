@@ -1,31 +1,51 @@
 # Debug UI
 
-Featured ships a Compose-based debug screen that lets developers and QA override flag values at runtime without recompiling. It is built from two modules that must only be included in debug builds.
+Featured ships a Compose-based debug screen that lets developers and QA override flag values at runtime without recompiling. Include it in debug builds only.
 
 ## Dependencies
 
 ```kotlin
 // build.gradle.kts
-debugImplementation("dev.androidbroadcast.featured:featured-registry")
 debugImplementation("dev.androidbroadcast.featured:featured-debug-ui")
 ```
 
-Never include these in `implementation` or `releaseImplementation` — they are intended exclusively for debug builds.
+Never include this in `implementation` or `releaseImplementation` — it is intended exclusively for debug builds.
 
-## Step 1 — Register flags
+## Step 1 — Build the registry
 
-Call `FlagRegistry.register(…)` once at app startup (e.g., in `Application.onCreate`) inside a debug-only guard:
+`FeatureFlagsDebugScreen` requires an explicit `List<ConfigParam<*>>` that enumerates every flag you want visible in the debug screen.
+
+**Recommended — aggregator plugin (multi-module projects):**
+
+Apply the `dev.androidbroadcast.featured.application` plugin in your app module and declare each feature module as an aggregation dependency:
 
 ```kotlin
-import dev.androidbroadcast.featured.registry.FlagRegistry
-
-if (BuildConfig.DEBUG) {
-    FlagRegistry.register(GeneratedLocalFlags.newCheckout)
-    FlagRegistry.register(GeneratedLocalFlags.maxCartItems)
+// :app/build.gradle.kts
+plugins {
+    id("dev.androidbroadcast.featured")
+    id("dev.androidbroadcast.featured.application")
 }
+
+dependencies {
+    featuredAggregation(project(":feature-checkout"))
+    featuredAggregation(project(":feature-profile"))
+    // Modules with enum flags also need a regular implementation dep:
+    implementation(project(":feature-checkout"))
+}
+
+// Wire the generated source set:
+kotlin.sourceSets.commonMain.kotlin.srcDir(
+    layout.buildDirectory.dir("generated/featured/commonMain"),
+)
 ```
 
-Register every flag you want visible in the debug screen. Flags not registered here will not appear.
+The plugin generates `object GeneratedFeaturedRegistry { val all: List<ConfigParam<*>> }` at build time, aggregating flags from all declared modules.
+
+**Alternative — inline list (small / single-module projects):**
+
+```kotlin
+val registry = listOf(MyFlags.flagA, MyFlags.flagB, MyFlags.flagC)
+```
 
 ## Step 2 — Show the debug screen
 
@@ -36,11 +56,14 @@ import dev.androidbroadcast.featured.debugui.FeatureFlagsDebugScreen
 
 @Composable
 fun DebugMenuScreen(configValues: ConfigValues) {
-    FeatureFlagsDebugScreen(configValues = configValues)
+    FeatureFlagsDebugScreen(
+        configValues = configValues,
+        registry = GeneratedFeaturedRegistry.all,
+    )
 }
 ```
 
-The screen lists all registered flags with their current values and sources. Tapping a flag opens an inline editor to set an override. The override is written through `configValues.override(…)` and persists until `configValues.resetOverride(…)` or `configValues.clearOverrides()` is called.
+The screen lists all registry flags with their current values and sources. Tapping a flag opens an inline editor to set an override. The override is written through `configValues.override(…)` and persists until `configValues.resetOverride(…)` or `configValues.clearOverrides()` is called.
 
 ## Screenshots
 

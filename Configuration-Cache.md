@@ -11,7 +11,6 @@ All tasks registered by `featured-gradle-plugin` are CC-clean:
 | `resolveFeatureFlags` | Resolves DSL-declared flags before code generation (per module) |
 | `generateFeaturedProguardRules` | Generates R8 `-assumevalues` rules for Android/JVM |
 | `generateConfigParam` | Generates the `GeneratedLocalFlags` / `GeneratedRemoteFlags` objects |
-| `generateFlagRegistrar` | Generates flag registrar code for the debug registry |
 | `generateIosConstVal` | Generates `expect`/`actual const val` for local flags (KMP) |
 | `generateXcconfig` | Generates the xcconfig file for iOS Swift DCE |
 | `scanAllLocalFlags` | Aggregates flags across all modules (root project) |

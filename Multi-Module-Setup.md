@@ -79,25 +79,49 @@ class CheckoutViewModel(private val configValues: ConfigValues) : ViewModel() {
 }
 ```
 
-## One FlagRegistry per module (debug builds)
+## Aggregating flags for the debug UI
 
-Each feature module registers its own flags with `FlagRegistry` in a debug-only block. The app module calls all of them before showing the debug UI:
+Apply the `dev.androidbroadcast.featured.application` plugin in the app module to aggregate flags from all feature modules into a single `GeneratedFeaturedRegistry.all` list:
 
 ```kotlin
-// :feature:checkout/src/debug/kotlin/CheckoutDebugInitializer.kt
-fun registerCheckoutFlags() {
-    FlagRegistry.register(GeneratedLocalFlags.checkoutNewFlow)
+// :app/build.gradle.kts
+plugins {
+    id("dev.androidbroadcast.featured")
+    id("dev.androidbroadcast.featured.application")
+}
+
+dependencies {
+    featuredAggregation(project(":feature-checkout"))
+    featuredAggregation(project(":feature-profile"))
+    // For modules with enum flags, also a regular implementation dep
+    // so the enum class is on the compile classpath:
+    implementation(project(":feature-checkout"))
+}
+
+// Wire the generated source set:
+kotlin.sourceSets.commonMain.kotlin.srcDir(
+    layout.buildDirectory.dir("generated/featured/commonMain"),
+)
+```
+
+The plugin reads the `featured-manifest.json` artifact published by each `featuredAggregation` dependency and generates:
+
+```kotlin
+object GeneratedFeaturedRegistry {
+    val all: List<ConfigParam<*>> = listOf(/* all aggregated flags */)
 }
 ```
 
+Pass this list to the debug UI:
+
 ```kotlin
-// :app — Application.onCreate
-if (BuildConfig.DEBUG) {
-    registerCheckoutFlags()
-    registerProfileFlags()
-    // … other modules
-}
+FeatureFlagsDebugScreen(
+    configValues = configValues,
+    registry = GeneratedFeaturedRegistry.all,
+)
 ```
+
+Primitive-only modules need only a `featuredAggregation(...)` dependency. Modules that declare `enum` flags also require a regular `implementation(project(...))` so the enum class is available on the compile classpath at the app level.
 
 ## Known limitation: Isolated projects
 

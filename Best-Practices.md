@@ -49,7 +49,7 @@ The generated R8 rules and xcconfig conditions are also removed automatically wh
 
 ## Multi-module patterns
 
-Each feature module owns its flag declarations and registers them with `FlagRegistry` (debug builds). The app module owns the single `ConfigValues` instance and injects it into feature modules. See [Multi-Module Setup](Multi-Module-Setup) for full examples.
+Each feature module declares its flags via the `dev.androidbroadcast.featured` plugin; the app module aggregates them with `dev.androidbroadcast.featured.application` and passes `GeneratedFeaturedRegistry.all` to the debug UI. The app module owns the single `ConfigValues` instance and injects it into feature modules. See [Multi-Module Setup](Multi-Module-Setup) for full examples.
 
 ## Testing
 

@@ -32,5 +32,5 @@ Featured is a Kotlin Multiplatform configuration management library for Android,
 - [Configuration Cache](Configuration-Cache) — CC support status and known gaps
 - [Best Practices](Best-Practices) — flag lifecycle, naming, testing, anti-patterns
 - [Known Limitations](Known-Limitations) — current gaps and workarounds
-- [Debug UI](Debug-UI) — `featured-registry` and `featured-debug-ui`
+- [Debug UI](Debug-UI) — featured-debug-ui
 - [Sample App](Sample-App) — running the sample with DataStore, SharedPreferences, or Firebase

@@ -39,7 +39,6 @@ dependencies {
     implementation("dev.androidbroadcast.featured:featured-firebase-provider")
 
     // Debug UI — debug builds only
-    debugImplementation("dev.androidbroadcast.featured:featured-registry")
     debugImplementation("dev.androidbroadcast.featured:featured-debug-ui")
 }
 ```
@@ -58,7 +57,6 @@ The Gradle plugin ID is `dev.androidbroadcast.featured`. The plugin itself is al
 | `featured-javaprefs-provider` | `JavaPreferencesConfigValueProvider` (JVM/Desktop, java.util.prefs) |
 | `featured-firebase-provider` | `FirebaseConfigValueProvider` (remote, Firebase Remote Config) |
 | `featured-configcat-provider` | `ConfigCatConfigValueProvider` (remote, ConfigCat KMP SDK) |
-| `featured-registry` | `FlagRegistry` — flag registration for the debug screen |
 | `featured-debug-ui` | `FeatureFlagsDebugScreen` Composable |
 | `featured-bom` | BOM — manages all module versions from one place |
 | `featured-gradle-plugin` | The Gradle plugin (applied via plugin ID, not dependency) |
