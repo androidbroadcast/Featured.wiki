@@ -1,5 +1,11 @@
 # iOS Usage
 
+> **Preview status.** The iOS surface (SKIE bridge, DCE xcconfig) is **Preview** in v1.0.0. The public API may change in minor releases without a major version bump.
+
+## SPM consumption caveat (v1.0.0)
+
+The `Package.swift` manifest is updated by CI in a commit *after* the release tag, so resolving the Swift package by the `1.0.0` tag (`.package(url: ..., from: "1.0.0")`) currently fetches the **previous** XCFramework. For v1.0.0, consume the iOS XCFramework via the GitHub Release asset directly (download `FeaturedCore.xcframework.zip` from the [v1.0.0 release](https://github.com/AndroidBroadcast/Featured/releases/tag/1.0.0)) or pin the Swift package to the specific commit that carries the updated `Package.swift`, rather than the tag. This will be addressed in a future iOS-stable release.
+
 Featured exposes its Kotlin API to Swift via [SKIE](https://skie.touchlab.co/). No Kotlin toolchain is needed in Xcode — the framework is built by the KMP Gradle build and consumed as a prebuilt XCFramework or Swift Package.
 
 Import the module:

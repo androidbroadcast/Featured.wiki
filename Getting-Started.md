@@ -2,6 +2,14 @@
 
 This page walks through the minimum steps to install Featured, declare one flag, and read its value. The whole thing fits in about 15 minutes.
 
+## Platform stability
+
+| Platform | Status | Notes |
+|---|---|---|
+| Android | **Stable** | Public API is covered by SemVer. Breaking changes only in major releases. |
+| iOS (SKIE/DCE) | **Preview** | Public API may change in minor releases without a major version bump. |
+| JVM / Compose Desktop | **Preview** | Public API may change in minor releases without a major version bump. |
+
 ## 1. Install the plugin and BOM
 
 Add the repositories to `settings.gradle.kts`:
