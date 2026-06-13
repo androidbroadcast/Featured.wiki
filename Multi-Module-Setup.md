@@ -38,13 +38,13 @@ featured {
 }
 ```
 
-## Root aggregator task
+## Resolving flags across all modules
 
-The plugin registers a `resolveFeatureFlags` task per module and an aggregator task `scanAllLocalFlags` at the root project that collects flags across all modules.
+The plugin registers a `resolveFeatureFlags` task per module. To resolve flags across **every** module that applies the plugin, use Gradle's built-in name-matched task invocation — no project path, no root aggregator task:
 
 ```bash
-# Resolve and aggregate flags across all modules
-./gradlew scanAllLocalFlags
+# Resolve flags across all modules (runs resolveFeatureFlags in every module that applies the plugin)
+./gradlew resolveFeatureFlags
 
 # Generate R8 rules for all Android modules
 ./gradlew generateFeaturedProguardRules
@@ -52,6 +52,8 @@ The plugin registers a `resolveFeatureFlags` task per module and an aggregator t
 # Generate xcconfig across all modules
 ./gradlew generateXcconfig
 ```
+
+> Since v1.2.0 the plugin no longer registers a `scanAllLocalFlags` root task. The name-matched `./gradlew resolveFeatureFlags` invocation is the equivalent, and it keeps the plugin Project-Isolation-safe (no `rootProject` access).
 
 ## Single ConfigValues in the app module
 
@@ -123,6 +125,6 @@ FeatureFlagsDebugScreen(
 
 Primitive-only modules need only a `featuredAggregation(...)` dependency. Modules that declare `enum` flags also require a regular `implementation(project(...))` so the enum class is available on the compile classpath at the app level.
 
-## Known limitation: Isolated projects
+## Isolated projects
 
-The plugin is **Configuration Cache safe** but **not isolated-projects safe**. The `wireToRootAggregator()` call in `FeaturedPlugin.kt` accesses `target.rootProject` to register the `scanAllLocalFlags` aggregator, which violates the isolated-projects contract. This is intentional for `1.0.0-Beta` and will be addressed in v1.1.0 by converting the aggregator wiring to a settings plugin. See [Known Limitations](Known-Limitations) for the tracking issue.
+As of **v1.2.0** the plugin is both **Configuration Cache safe** and **Project-Isolation-safe**. The `scanAllLocalFlags` root task and its `wireToRootAggregator()` wiring (the only `rootProject` access) were removed — flag resolution across all modules now uses the built-in `./gradlew resolveFeatureFlags` invocation. Cross-module registry aggregation goes through the declarative `featuredAggregation` configuration, which was already isolation-safe. See [Known Limitations](Known-Limitations) for history.

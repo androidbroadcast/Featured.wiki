@@ -8,17 +8,13 @@ This page tracks behavior gaps and deferred work in `featured-gradle-plugin` and
 
 The fallback is CC-safe and transparent to consumers. It will be removed once the upstream AGP gap is fixed. See [Configuration Cache](Configuration-Cache) for the full explanation and audit links.
 
-## Isolated projects — not supported
+## Isolated projects — resolved in v1.2.0
 
-`featured-gradle-plugin` is **Configuration Cache safe** but **not isolated-projects safe**.
+`featured-gradle-plugin` is now both **Configuration Cache safe** and **Project-Isolation-safe**.
 
-`FeaturedPlugin.kt` calls `target.rootProject` inside `wireToRootAggregator()` to register the `scanAllLocalFlags` aggregator on the root project. Cross-project mutation from a non-root project violates the isolated-projects contract.
+Previously `FeaturedPlugin.kt` called `target.rootProject` inside `wireToRootAggregator()` to register a `scanAllLocalFlags` aggregator task on the root project — a cross-project mutation that violated the isolated-projects contract. In **v1.2.0** that wiring and the `scanAllLocalFlags` task were removed: the task duplicated Gradle's built-in name-matched invocation `./gradlew resolveFeatureFlags`, which runs the per-module `resolveFeatureFlags` task across every module that applies the plugin. The real cross-module registry aggregation (`generateFeaturedRegistry` → `GeneratedFeaturedRegistry.all`) already went through the declarative `featuredAggregation` configuration and was isolation-safe. `featured-gradle-plugin/src/main` now contains zero `rootProject` access.
 
-This behavior is intentional for `1.0.0-Beta`: it lets consumers apply the plugin in any subproject without manual root wiring.
-
-**Migration path (v1.1.0):** convert the aggregator wiring to a settings plugin, or change the contract so consumers register the aggregator once in the root `build.gradle.kts` and subproject plugins only `dependsOn` it.
-
-Tracking issue: [androidbroadcast/Featured#186](https://github.com/androidbroadcast/Featured/issues/186) (milestone `v1.1.0`).
+Resolved by [androidbroadcast/Featured#186](https://github.com/androidbroadcast/Featured/issues/186) (PR #286).
 
 ## NSUserDefaults — no enum support
 

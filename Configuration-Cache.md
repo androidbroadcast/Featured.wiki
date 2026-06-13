@@ -13,7 +13,6 @@ All tasks registered by `featured-gradle-plugin` are CC-clean:
 | `generateConfigParam` | Generates the `GeneratedLocalFlags` / `GeneratedRemoteFlags` objects |
 | `generateIosConstVal` | Generates `expect`/`actual const val` for local flags (KMP) |
 | `generateXcconfig` | Generates the xcconfig file for iOS Swift DCE |
-| `scanAllLocalFlags` | Aggregates flags across all modules (root project) |
 
 ## Enabling
 
@@ -38,7 +37,7 @@ Third-party Gradle plugins applied alongside `featured-gradle-plugin` may introd
 
 ## Isolated projects
 
-`featured-gradle-plugin` is CC-safe but **not isolated-projects safe**. See [Known Limitations](Known-Limitations) and [Multi-Module Setup](Multi-Module-Setup) for details.
+As of **v1.2.0** `featured-gradle-plugin` is both CC-safe and **Project-Isolation-safe** — the `scanAllLocalFlags` root task and its `rootProject` access were removed. See [Known Limitations](Known-Limitations) and [Multi-Module Setup](Multi-Module-Setup) for details.
 
 ## Verification artefacts
 

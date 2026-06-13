@@ -28,7 +28,7 @@ Featured is a Kotlin Multiplatform configuration management library for Android,
 - [iOS — xcconfig DCE](iOS-DCE-xcconfig) — xcconfig generation, Xcode setup, `#if !DISABLE_…`
 
 ### Advanced
-- [Multi-Module Setup](Multi-Module-Setup) — plugin per module, `scanAllLocalFlags`, shared `ConfigValues`
+- [Multi-Module Setup](Multi-Module-Setup) — plugin per module, `resolveFeatureFlags`, shared `ConfigValues`
 - [Configuration Cache](Configuration-Cache) — CC support status and known gaps
 - [Best Practices](Best-Practices) — flag lifecycle, naming, testing, anti-patterns
 - [Known Limitations](Known-Limitations) — current gaps and workarounds
