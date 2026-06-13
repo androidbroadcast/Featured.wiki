@@ -65,6 +65,45 @@ fun DebugMenuScreen(configValues: ConfigValues) {
 
 The screen lists all registry flags with their current values and sources. Tapping a flag opens an inline editor to set an override. The override is written through `configValues.override(…)` and persists until `configValues.resetOverride(…)` or `configValues.clearOverrides()` is called.
 
+### Search and filters
+
+The debug screen includes a search bar and a filter chip in the top bar:
+
+- **Search** — type to filter the list by flag key or category. Results update immediately.
+- **Overridden only** — show only flags that currently have a local override applied.
+
+Both UI states survive configuration changes (process death excluded).
+
+### Reset all overrides
+
+The top bar exposes a **Reset all** action. Tapping it shows a confirmation dialog; confirming clears every override via `configValues.clearOverrides()` and surfaces an undo snackbar.
+
+### Error callback
+
+Pass `onError` to observe non-fatal internal errors (provider failures, override write errors, reset failures). The screen recovers from all of them without crashing.
+
+```kotlin
+FeatureFlagsDebugScreen(
+    configValues = configValues,
+    registry = GeneratedFeaturedRegistry.all,
+    onError = { e -> Timber.w(e, "Featured debug-ui error") },
+)
+```
+
+Default behavior: prints the full stack trace to stdout via `println`. Pass `onError = {}` to silence entirely. The callback must not throw — any exception thrown from it is swallowed.
+
+Full signature:
+
+```kotlin
+@Composable
+fun FeatureFlagsDebugScreen(
+    configValues: ConfigValues,
+    registry: List<ConfigParam<*>>,
+    onError: (Throwable) -> Unit = { e -> println("Featured debug-ui: ${e.stackTraceToString()}") },
+    modifier: Modifier = Modifier,
+)
+```
+
 ## Screenshots
 
 ### Flag list

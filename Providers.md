@@ -101,7 +101,7 @@ provider.registerConverter<Theme>(
 iOS/macOS only. Persists flag overrides using `NSUserDefaults`. Values survive process restarts and are stored in the standard user defaults domain or a custom app-group suite.
 
 **Dependency:** `featured-nsuserdefaults-provider`  
-**Supported types:** `String`, `Int`, `Long`, `Float`, `Double`, `Boolean`.
+**Supported types natively:** `String`, `Int`, `Long`, `Float`, `Double`, `Boolean`. Custom types (e.g. enums) are supported via `registerConverter`.
 
 ```kotlin
 import dev.androidbroadcast.featured.nsuserdefaults.NSUserDefaultsConfigValueProvider
@@ -116,6 +116,17 @@ val configValues = ConfigValues(localProvider = provider)
 ```
 
 `set` and `resetOverride` notify active `observe` flows immediately. `clear` removes all keys but does **not** emit change signals.
+
+Register a `TypeConverter` for custom types such as enums:
+
+```kotlin
+import dev.androidbroadcast.featured.nsuserdefaults.registerConverter
+import dev.androidbroadcast.featured.enumConverter
+
+provider.registerConverter(enumConverter<CheckoutVariant>())
+```
+
+The inline `registerConverter<T>(converter)` overload avoids passing `KClass` explicitly. Non-primitive values are serialized to `String` via the converter and stored as string objects in `NSUserDefaults`. This mirrors the `DataStoreConfigValueProvider` and `JavaPreferencesConfigValueProvider` converter API.
 
 ## Built-in remote providers
 
@@ -169,12 +180,43 @@ FirebaseConfigValueProvider(remoteConfig = FirebaseRemoteConfig.getInstance())
 Fetch strategy:
 - `configValues.fetch()` calls `fetchAndActivate()` by default — values are immediately available after the call returns.
 - Pass `activate = false` to defer activation: `configValues.fetch(activate = false)`.
-- A `FetchException` is thrown on network errors or service unavailability; implement exponential backoff for retries.
+- A `FirebaseConfigException` is thrown on network errors or service unavailability; implement exponential backoff for retries.
+
+`FirebaseConfigValueProvider` implements `InitializableConfigValueProvider`. Calling `configValues.initialize()` invokes `FirebaseRemoteConfig.ensureInitialized()`, which loads the on-disk cache (activated values, fetched-but-not-yet-activated values, and defaults) into memory without a network call. This makes previously persisted Remote Config values readable via `getValueCached` immediately at app start, before the first `fetch()`.
+
+```kotlin
+// Recommended startup sequence
+lifecycleScope.launch {
+    configValues.initialize() // loads disk cache — no network
+    // getValueCached is now reliable for all warmed params
+    configValues.fetch()      // network fetch + activate
+}
+```
+
+`initialize()` does **not** activate fetched-but-unactivated config — call `fetch()` for that.
 
 Firebase project setup:
 1. Add `google-services.json` (Android) or `GoogleService-Info.plist` (iOS) to the project.
 2. In the Firebase console, navigate to **Remote Config** and add parameters whose keys match `ConfigParam.key` values.
-3. Publish, then call `configValues.fetch()` at app start.
+3. Publish, then call `configValues.initialize()` followed by `configValues.fetch()` at app start.
+
+## Provider error handling
+
+`ConfigValues` accepts an `onProviderError: (Throwable) -> Unit` callback that is invoked whenever a provider operation fails (a `get`, `observe`, `set`, `resetOverride`, or `fetch` that throws). The default behavior logs the error to the platform log:
+
+- Android: `Log.w("Featured", …)`
+- iOS: `NSLog`
+- JVM / Desktop: `System.err`
+
+To silence provider errors entirely, pass `onProviderError = {}`. To route through your own logger:
+
+```kotlin
+val configValues = ConfigValues(
+    localProvider = DataStoreConfigValueProvider(dataStore),
+    remoteProvider = FirebaseConfigValueProvider(),
+    onProviderError = { e -> Timber.w(e, "Featured provider error") },
+)
+```
 
 ## Provider resolution order
 
@@ -201,6 +243,8 @@ class MyLocalProvider : LocalConfigValueProvider {
 }
 ```
 
+**`observe` emission contract:** the returned `Flow` must emit exactly one value immediately upon collection (the current stored value, or `null` if absent), then emit again on every subsequent change. This is a normative contract — `ConfigValues` relies on the initial emission to build its reactive pipeline.
+
 Implement `RemoteConfigValueProvider` for a fetch-based remote backend:
 
 ```kotlin
@@ -210,3 +254,14 @@ class MyRemoteProvider : RemoteConfigValueProvider {
     override fun <T : Any> observe(param: ConfigParam<T>): Flow<ConfigValue<T>> { … }
 }
 ```
+
+Implement `InitializableConfigValueProvider` in addition to `RemoteConfigValueProvider` if your backend supports loading a local disk/memory cache before the first network fetch:
+
+```kotlin
+class MyRemoteProvider : RemoteConfigValueProvider, InitializableConfigValueProvider {
+    override suspend fun initialize() { /* load on-disk cache into memory */ }
+    // … rest of RemoteConfigValueProvider
+}
+```
+
+When implemented, `ConfigValues.initialize()` calls `initialize()` on the remote provider and then refreshes every param previously registered via `warmUp`.

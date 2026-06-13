@@ -16,11 +16,15 @@ Previously `FeaturedPlugin.kt` called `target.rootProject` inside `wireToRootAgg
 
 Resolved by [androidbroadcast/Featured#186](https://github.com/androidbroadcast/Featured/issues/186) (PR #286).
 
-## NSUserDefaults — no enum support
+## ~~NSUserDefaults — no enum support~~ Resolved in 1.2.0
 
-`NSUserDefaultsConfigValueProvider` does not support enums at this time — it has no converter API. Use a `String` flag as a workaround on iOS and convert the raw value to your enum manually at the call site.
+`NSUserDefaultsConfigValueProvider` now supports enums via `registerConverter`. Register a `TypeConverter` before the first read or write of an enum flag:
 
-Tracking: surfaces when `enum(...)` flags are observed on iOS through `NSUserDefaultsConfigValueProvider`. Other local providers (`DataStoreConfigValueProvider`, `JavaPreferencesConfigValueProvider`, `SharedPreferencesProviderConfig`) support enums via `registerConverter(enumConverter<E>())` — see [Declaring Flags](Declaring-Flags#enum-flags--runtime-requirement).
+```kotlin
+provider.registerConverter(enumConverter<CheckoutVariant>())
+```
+
+See [Providers](Providers#nsuserdefaultsconfigvalueprovider) for details. Other local providers (`DataStoreConfigValueProvider`, `JavaPreferencesConfigValueProvider`, `SharedPreferencesProviderConfig`) use the same `registerConverter(enumConverter<E>())` API — see [Declaring Flags](Declaring-Flags#enum-flags--runtime-requirement).
 
 ## Third-party plugin CC gaps
 

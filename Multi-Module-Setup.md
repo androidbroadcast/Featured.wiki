@@ -1,41 +1,106 @@
 # Multi-Module Setup
 
-In a multi-module project, apply the Gradle plugin to every module that declares flags in `featured { }`. Each module manages its own flag declarations; the app module owns the single shared `ConfigValues` instance.
+In a multi-module project two plugin IDs cooperate:
 
-## Apply the plugin per module
+- **`dev.androidbroadcast.featured`** — the *producer* plugin. Apply to every module that declares flags in `featured { }`. Each module publishes a `featured-manifest.json` artifact alongside its compiled outputs.
+- **`dev.androidbroadcast.featured.application`** — the *aggregator* plugin. Apply once, in the module that owns the single `ConfigValues` instance (typically the app or a shared KMP module). Reads `featured-manifest.json` from each `featuredAggregation(...)` dependency and generates `GeneratedFeaturedRegistry`.
+
+## Apply the producer plugin per feature module
 
 ```kotlin
 // :feature:checkout/build.gradle.kts
 plugins {
     id("dev.androidbroadcast.featured")
-    // … other plugins
 }
 
 featured {
     localFlags {
-        boolean("checkout_new_flow", default = false) {
+        boolean("new_checkout", default = false) {
             description = "Enable the redesigned checkout flow"
             category = "checkout"
-            expiresAt = "2026-09-01"
+        }
+        enum(
+            key = "checkout_variant",
+            typeFqn = "com.example.CheckoutVariant",
+            default = "LEGACY",
+        ) {
+            description = "Controls which checkout variant is shown"
+            category = "checkout"
+        }
+    }
+    remoteFlags {
+        boolean("promo_banner_enabled", default = false) {
+            description = "Show the promotional banner"
+            category = "promotions"
         }
     }
 }
 ```
 
+This generates per-module objects such as `GeneratedLocalFlagsFeatureCheckout` and `GeneratedRemoteFlagsFeatureCheckout`. Each object name includes a module-derived suffix to avoid JVM class-name collisions when multiple feature modules land on the same classpath.
+
+## Observe-bridge pattern
+
+Rather than having consumers import the generated objects directly, each feature module ships thin public extension functions on `ConfigValues` — the **observe-bridge**:
+
 ```kotlin
-// :feature:profile/build.gradle.kts
+// :feature:checkout/src/commonMain/.../CheckoutFlagObservers.kt
+public fun ConfigValues.newCheckoutFlow(): Flow<Boolean> =
+    observe(GeneratedLocalFlagsFeatureCheckout.newCheckout).map { it.value }
+
+public suspend fun ConfigValues.setNewCheckout(value: Boolean) {
+    override(GeneratedLocalFlagsFeatureCheckout.newCheckout, value)
+}
+```
+
+Consumers call `configValues.newCheckoutFlow()` — the generated class name stays an implementation detail. See [Sample App](Sample-App.md) for the full working example.
+
+## Apply the aggregator plugin
+
+Apply `dev.androidbroadcast.featured.application` in the module that owns `ConfigValues` and wire the generated source directory:
+
+```kotlin
+// :app/build.gradle.kts  (or :sample:shared for a KMP shared module)
 plugins {
-    id("dev.androidbroadcast.featured")
+    id("dev.androidbroadcast.featured.application")
 }
 
-featured {
-    localFlags {
-        boolean("profile_v2", default = false) {
-            description = "Enable the new profile screen"
-            category = "profile"
-        }
-    }
+dependencies {
+    // Primitive-only modules: featuredAggregation is enough.
+    featuredAggregation(project(":feature-promotions"))
+
+    // Enum-flag modules: also a regular api/implementation dep so the enum
+    // class is on the compile classpath at the aggregator level.
+    featuredAggregation(project(":feature-checkout"))
+    api(project(":feature-checkout"))
 }
+
+// Wire the generated source set (KMP style):
+sourceSets.commonMain.get().kotlin.srcDir(
+    tasks.named("generateFeaturedRegistry").map { it.outputs.files.singleFile.parentFile },
+)
+
+// Non-KMP / single-platform style:
+// kotlin.sourceSets.commonMain.kotlin.srcDir(
+//     layout.buildDirectory.dir("generated/featured/commonMain"),
+// )
+```
+
+The plugin generates:
+
+```kotlin
+object GeneratedFeaturedRegistry {
+    val all: List<ConfigParam<*>> = listOf(/* all aggregated flags */)
+}
+```
+
+Pass `GeneratedFeaturedRegistry.all` wherever a flag list is needed — typically the debug UI:
+
+```kotlin
+FeatureFlagsDebugScreen(
+    configValues = configValues,
+    registry = GeneratedFeaturedRegistry.all,
+)
 ```
 
 ## Resolving flags across all modules
@@ -81,49 +146,13 @@ class CheckoutViewModel(private val configValues: ConfigValues) : ViewModel() {
 }
 ```
 
-## Aggregating flags for the debug UI
+## Why generated object names are module-suffixed
 
-Apply the `dev.androidbroadcast.featured.application` plugin in the app module to aggregate flags from all feature modules into a single `GeneratedFeaturedRegistry.all` list:
+When multiple feature modules sit on the same JVM classpath (e.g. all in `:sample:shared` via `api(project(...))`), plain `object GeneratedLocalFlags` in each module would produce a duplicate-class error at link time. The generator appends a suffix derived from the Gradle project path — `GeneratedLocalFlagsSampleFeatureCheckout`, `GeneratedLocalFlagsSampleFeatureUi`, etc. — making each name unique. `@file:JvmName` is therefore not needed and is not emitted.
 
-```kotlin
-// :app/build.gradle.kts
-plugins {
-    id("dev.androidbroadcast.featured")
-    id("dev.androidbroadcast.featured.application")
-}
+## Known limitation: wireProguardToVariants
 
-dependencies {
-    featuredAggregation(project(":feature-checkout"))
-    featuredAggregation(project(":feature-profile"))
-    // For modules with enum flags, also a regular implementation dep
-    // so the enum class is on the compile classpath:
-    implementation(project(":feature-checkout"))
-}
-
-// Wire the generated source set:
-kotlin.sourceSets.commonMain.kotlin.srcDir(
-    layout.buildDirectory.dir("generated/featured/commonMain"),
-)
-```
-
-The plugin reads the `featured-manifest.json` artifact published by each `featuredAggregation` dependency and generates:
-
-```kotlin
-object GeneratedFeaturedRegistry {
-    val all: List<ConfigParam<*>> = listOf(/* all aggregated flags */)
-}
-```
-
-Pass this list to the debug UI:
-
-```kotlin
-FeatureFlagsDebugScreen(
-    configValues = configValues,
-    registry = GeneratedFeaturedRegistry.all,
-)
-```
-
-Primitive-only modules need only a `featuredAggregation(...)` dependency. Modules that declare `enum` flags also require a regular `implementation(project(...))` so the enum class is available on the compile classpath at the app level.
+`wireProguardToVariants` (which injects per-flag R8 rules into Android build variants) operates via the AGP Variant API and applies only to `com.android.library` and `com.android.application` targets. It is a no-op on `com.android.kotlin.multiplatform.library` targets — those modules must configure ProGuard rules manually if needed.
 
 ## Isolated projects
 

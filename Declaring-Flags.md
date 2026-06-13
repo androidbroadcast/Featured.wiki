@@ -47,7 +47,7 @@ This applies to:
 
 `FirebaseConfigValueProvider` handles enums automatically via reflection — no registration needed.
 
-`NSUserDefaultsConfigValueProvider` does not support enums at this time — it has no converter API. See [Known Limitations](Known-Limitations) for the iOS workaround.
+`NSUserDefaultsConfigValueProvider` supports enums via `registerConverter` (see [Providers](Providers#nsuserdefaultsconfigvalueprovider)).
 
 Example:
 
@@ -113,6 +113,67 @@ fun ConfigValues.getMaxCartItems(): Int =
 ```
 
 Remote flags generate `getXxx(): ConfigValue<T>` extensions that expose both the value and its source (`DEFAULT`, `LOCAL`, or `REMOTE`).
+
+## Customizing generated code
+
+The `generation { }` DSL block lets you override the package name, object name, and visibility of the generated sources. It can be declared module-wide in `featured { generation { } }` and overridden per section in `localFlags { generation { } }` / `remoteFlags { generation { } }`.
+
+```kotlin
+// build.gradle.kts
+featured {
+    generation {
+        // Module-wide defaults (all optional)
+        packageName = "com.example.checkout.flags" // default: dev.androidbroadcast.featured.generated
+        visibility = FeaturedVisibility.INTERNAL   // default: INTERNAL
+    }
+    localFlags {
+        generation {
+            // Per-section overrides; fall back to the module-wide block above
+            className = "CheckoutLocalFlags"       // default: GeneratedLocalFlags<ModuleSuffix>
+            packageName = "com.example.checkout.local"
+            visibility = FeaturedVisibility.PUBLIC
+        }
+        boolean("dark_mode", default = false) { category = "UI" }
+    }
+    remoteFlags {
+        boolean("promo_banner", default = false)
+    }
+}
+```
+
+Properties:
+
+| Property | Where | Default | Notes |
+|---|---|---|---|
+| `packageName` | module-wide or per-section | `dev.androidbroadcast.featured.generated` | Affects flag objects, `ConfigValues` extensions, and iOS const-val files |
+| `className` | per-section only | `GeneratedLocalFlags<ModuleSuffix>` / `GeneratedRemoteFlags<ModuleSuffix>` | Replaces the entire default name; rejected in the top-level block (two objects, one name would collide) |
+| `visibility` | module-wide or per-section | `FeaturedVisibility.INTERNAL` | Applied to the generated object and its `ConfigValues` extensions; iOS `const val` declarations always stay `public` |
+
+`FeaturedVisibility` values: `PUBLIC`, `INTERNAL`.
+
+ProGuard `-assumevalues` rules and iOS const-val files follow the **local section's** effective package, so dead-code elimination continues to work correctly with custom packages.
+
+## Expired-flag enforcement
+
+Flags can carry an `expiresAt` date (ISO `yyyy-MM-dd` string). By default the build emits a warning for each flag whose expiry date is in the past. Set `expiredFlagsMode = ExpiredFlagsMode.ERROR` to turn those warnings into a build failure:
+
+```kotlin
+// build.gradle.kts
+featured {
+    expiredFlagsMode = ExpiredFlagsMode.ERROR
+
+    localFlags {
+        boolean("new_checkout", default = false) {
+            expiresAt = "2025-12-31"
+        }
+    }
+}
+```
+
+`ExpiredFlagsMode` values:
+
+- `WARN` (default) — a Gradle warning is emitted per expired flag; the build succeeds.
+- `ERROR` — the build fails with a `GradleException` that lists every expired flag's key, date, and module. Flags with an invalid `expiresAt` format are always reported as warnings even in `ERROR` mode.
 
 ## Key naming convention
 
