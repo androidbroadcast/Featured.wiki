@@ -181,4 +181,4 @@ Flag keys use `snake_case` in the DSL. The plugin converts them to `camelCase` f
 
 ## remoteFlags vs localFlags
 
-`localFlags` declarations are eligible for dead-code elimination in release builds — the plugin generates R8 `-assumevalues` rules for every boolean local flag with `default = false`. `remoteFlags` values are dynamic (fetched at runtime) and are never eligible for DCE. See [Release Optimization](Release-Optimization) for details.
+`localFlags` declarations are eligible for dead-code elimination in release builds — the plugin generates R8 `-assumevalues` rules for every boolean local flag with `default = false`. `remoteFlags` values are dynamic (fetched at runtime) and are never eligible for DCE. See [Release Optimization](Release-Optimization) for details. The same key in both containers is not how to AND a local gate with a remote rollout — the build rejects that duplicate; use the [value resolution strategy](Reading-Flags-Kotlin#value-resolution-strategy) on one flag instead. Same-name isolation is a separate task (GitHub #294).

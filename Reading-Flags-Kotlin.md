@@ -131,29 +131,58 @@ Passing `GeneratedFeaturedRegistry.all` is the typical pattern. You can pass a s
 
 By default `ConfigValues` uses the classic priority chain: local override → remote value → declared default. Pass a custom `ValueResolutionStrategy` to replace this logic without subclassing `ConfigValues`.
 
+A feature is enabled only when both the local side and the remote side are explicitly true by passing a strategy to `resolutionStrategy`. Featured does not AND flags itself. `getValue` already reads the local provider and the remote provider for that same `ConfigParam`, then calls `resolve`. One generated flag is enough. Declare that flag once. The local side is the value that local provider already stores for the parameter, or a value written with `ConfigValues.override`. The remote side is the remote provider's value for the same key.
+
+Two generated flags with the same name are not the AND mechanism. Same-name isolation is a separate task (GitHub #294). Do not declare the key in both `localFlags` and `remoteFlags`: the build rejects that duplicate. Do not AND two accessors. If the guarded client code must remain in release binaries, do not declare the flag as a `localFlags` boolean with `default = false`: those flags are release-stripped.
+
+Both providers must be configured for a flag that uses this recipe. A missing provider is a null candidate, and the recipe then stays false. `ConfigValues` already requires at least one provider; this AND needs both.
+
+Apply the recipe only to selected boolean keys. Detect a boolean parameter with `defaultValue.value is Boolean`. Do not treat `defaultValue` as the client gate, and do not AND it with the remote value. A flag whose `default` is `false` can still become `true` when both provider values are `true`. A missing, failed, false, or otherwise non-true side is not true. Do not fall back to `local ?: remote ?: default` for a selected key.
+
+The combined boolean, true or false, is `ConfigValue(enabled, ConfigValue.Source.UNKNOWN)`. The strategy chooses `ConfigValue.Source.UNKNOWN`. The library does not stamp a combined source. `getValue` writes every non-`DEFAULT` source into the snapshot, so `getValueCached` sees `UNKNOWN` and the combined value. `observe` re-resolves through the same strategy, so a combined emission is also `UNKNOWN`. A remote-only true must not be reported as `REMOTE`. A combined false is not `DEFAULT` and is not the surviving side's source.
+
+Any other key, and any non-boolean parameter, delegates to `ValueResolutionStrategy.Default` and returns that candidate unchanged, keeping its source (`LOCAL`, `REMOTE`, `REMOTE_DEFAULT`, or `DEFAULT`). A `DEFAULT` result is not written to the snapshot.
+
+`resolve` receives `param`, so the strategy does not have to be global. Prefer this per-parameter form when one `ConfigValues` holds mixed flags. The other existing option is a separate `ConfigValues` constructed with this strategy, while other instances keep `Default`.
+
 ```kotlin
-// Kill-switch AND: flag is on only when BOTH the local override and the remote value are true
-val killSwitchAnd = object : ValueResolutionStrategy {
+val andGatedKeys = setOf("new_checkout")
+
+val requireBothExplicitlyTrue = object : ValueResolutionStrategy {
     override fun <T : Any> resolve(
         param: ConfigParam<T>,
         localValue: ConfigValue<T>?,
         remoteValue: ConfigValue<T>?,
         defaultValue: ConfigValue<T>,
     ): ConfigValue<T> {
-        val local = (localValue ?: defaultValue).value
-        val remote = remoteValue?.value
-        if (local is Boolean && remote is Boolean) {
+        if (defaultValue.value is Boolean && param.key in andGatedKeys) {
+            val enabled = localValue?.value == true && remoteValue?.value == true
             @Suppress("UNCHECKED_CAST")
-            return ConfigValue((local && remote) as T, ConfigValue.Source.UNKNOWN)
+            return ConfigValue(enabled as T, ConfigValue.Source.UNKNOWN)
         }
-        return localValue ?: remoteValue ?: defaultValue
+        return ValueResolutionStrategy.Default.resolve(
+            param,
+            localValue,
+            remoteValue,
+            defaultValue,
+        )
     }
 }
 
+val localProvider = DataStoreConfigValueProvider(dataStore)
+val remoteProvider = FirebaseConfigValueProvider()
+
+// Recommended when one ConfigValues holds mixed flags.
 val configValues = ConfigValues(
-    localProvider = DataStoreConfigValueProvider(dataStore),
-    remoteProvider = FirebaseConfigValueProvider(),
-    resolutionStrategy = killSwitchAnd,
+    localProvider = localProvider,
+    remoteProvider = remoteProvider,
+    resolutionStrategy = requireBothExplicitlyTrue,
+)
+
+// Other instances over the same providers can keep Default.
+val classic = ConfigValues(
+    localProvider = localProvider,
+    remoteProvider = remoteProvider,
 )
 ```
 
@@ -162,4 +191,4 @@ The built-in `ValueResolutionStrategy.Default` preserves the classic chain and i
 - **Remote-only** — ignore local overrides entirely: `override fun resolve(…) = remoteValue ?: defaultValue`
 - **Local-wins-always** — never let remote override: `override fun resolve(…) = localValue ?: defaultValue`
 
-The strategy is a pure selection function — it receives already-resolved candidates and performs no I/O. Provider errors are caught and forwarded to `onProviderError` before the strategy is invoked; a `null` candidate means the provider was absent, had no value, or failed.
+The strategy is a pure selection function — it receives already-resolved candidates and performs no I/O. Provider errors are caught and forwarded to `onProviderError` before the strategy is invoked; a `null` candidate means the provider was absent, had no value, or failed. A delegated flag returns the winning candidate and keeps that candidate's source.
