@@ -35,8 +35,9 @@ dependencies {
     implementation("dev.androidbroadcast.featured:featured-datastore-provider")
     implementation("dev.androidbroadcast.featured:featured-sharedpreferences-provider")
 
-    // Remote provider
+    // Remote providers
     implementation("dev.androidbroadcast.featured:featured-firebase-provider")
+    implementation("dev.androidbroadcast.featured:featured-appmetrica-provider")
 
     // Debug UI — debug builds only
     debugImplementation("dev.androidbroadcast.featured:featured-debug-ui")
@@ -56,6 +57,7 @@ The Gradle plugin ID is `dev.androidbroadcast.featured`. The plugin itself is al
 | `featured-nsuserdefaults-provider` | `NSUserDefaultsConfigValueProvider` (iOS/macOS, NSUserDefaults) |
 | `featured-javaprefs-provider` | `JavaPreferencesConfigValueProvider` (JVM/Desktop, java.util.prefs) |
 | `featured-firebase-provider` | `FirebaseConfigValueProvider` (remote, Firebase Remote Config) |
+| `featured-appmetrica-provider` | `AppMetricaConfigValueProvider` (remote, Varioqub for AppMetrica, Android only) |
 | `featured-configcat-provider` | `ConfigCatConfigValueProvider` (remote, ConfigCat KMP SDK) |
 | `featured-debug-ui` | `FeatureFlagsDebugScreen` Composable |
 | `featured-bom` | BOM — manages all module versions from one place |

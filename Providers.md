@@ -200,6 +200,48 @@ Firebase project setup:
 2. In the Firebase console, navigate to **Remote Config** and add parameters whose keys match `ConfigParam.key` values.
 3. Publish, then call `configValues.initialize()` followed by `configValues.fetch()` at app start.
 
+### AppMetricaConfigValueProvider
+
+Android-only. Reads remote flags through [Varioqub](https://yandex.ru/support/varioqub-app/ru/sdk/android/integration) for AppMetrica.
+
+**Dependency:** `featured-appmetrica-provider`  
+**Supported types natively:** `String`, `Boolean`, `Int`, `Long`, `Double`, `Float`. Enums are resolved by name automatically.
+
+The app owns vendor startup. Call `AppMetrica.activate`, then `Varioqub.init` with an `AppMetricaAdapter`. The provider does not.
+
+```kotlin
+import com.yandex.varioqub.appmetricaadapter.AppMetricaAdapter
+import com.yandex.varioqub.config.Varioqub
+import com.yandex.varioqub.config.VarioqubSettings
+import dev.androidbroadcast.featured.appmetrica.AppMetricaConfigValueProvider
+import io.appmetrica.analytics.AppMetrica
+import io.appmetrica.analytics.AppMetricaConfig
+
+AppMetrica.activate(context, AppMetricaConfig.newConfigBuilder(apiKey).build())
+Varioqub.init(VarioqubSettings.Builder(clientId).build(), AppMetricaAdapter(context), context)
+
+val provider = AppMetricaConfigValueProvider()
+val configValues = ConfigValues(
+    localProvider = localProvider,
+    remoteProvider = provider,
+)
+```
+
+Pass an injected `VarioqubApi` instead of the process singleton:
+
+```kotlin
+AppMetricaConfigValueProvider(client = Varioqub.getInstance())
+```
+
+On the provider:
+
+- `provider.fetch()` downloads a configuration and activates it immediately.
+- `provider.fetch(activate = false)` downloads a configuration and does not activate it.
+- `provider.initialize()` calls `activateConfig` only. It does not perform a network fetch.
+- `ConfigValues.fetch()` has no activate parameter and always calls `fetch(true)`.
+
+`AppMetricaConfigException` is not retried immediately. Varioqub throttles fetches.
+
 ## Provider error handling
 
 `ConfigValues` accepts an `onProviderError: (Throwable) -> Unit` callback that is invoked whenever a provider operation fails (a `get`, `observe`, `set`, `resetOverride`, or `fetch` that throws). The default behavior logs the error to the platform log:
