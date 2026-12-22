@@ -1,36 +1,15 @@
-# Featured
+# Featured documentation
 
-Featured is a Kotlin Multiplatform configuration management library for Android, iOS (via SKIE), and JVM. It provides a type-safe, reactive feature flag system with swappable local and remote providers, declared through a Gradle DSL that generates all boilerplate at build time.
+Featured turns Gradle declarations into typed Kotlin feature flags and settings. Choose the guide that matches the version in your build.
 
-## Why Featured
+## Featured 2.0 alpha
 
-- **Type-safe flags.** Every flag has a declared type (`Boolean`, `Int`, …) and a default value. The Gradle plugin generates typed accessor extensions on `ConfigValues` — no string keys, no unchecked casts.
-- **Dead-code elimination in release builds.** A flag declared with `default = false` makes every code path behind its generated accessor unreachable at release time. The Gradle plugin emits R8 `-assumevalues` rules (Android/JVM) and an xcconfig file with `DISABLE_<FLAG>` Swift compilation conditions (iOS) so the respective compilers physically strip the disabled branches from the binary.
-- **Reactive by default.** Every flag value is observable via `Flow`. Compose and SwiftUI integrations are included.
-- **Multiple providers.** Swap between DataStore, SharedPreferences, Firebase Remote Config, or a custom provider without changing flag-reading code.
-- **Debug UI included.** A ready-made Compose screen lets QA and developers override flags at runtime in debug builds.
+**[Browse the 2.0 guides](https://github.com/androidbroadcast/Featured/wiki/V2)** · [Quick start](https://github.com/androidbroadcast/Featured/wiki/V2-Setup) · [Checkout demo](https://github.com/androidbroadcast/Featured/wiki/V2-Sample) · [API reference](https://github.com/androidbroadcast/Featured/wiki/V2-Reference)
 
-## Documentation
+For `2.0.0-alpha01`, begin with a checkout flag that works offline. Then [connect a remote provider](https://github.com/androidbroadcast/Featured/wiki/V2-Providers), [observe changes in Compose](https://github.com/androidbroadcast/Featured/wiki/V2-Compose) or [test a rollout](https://github.com/androidbroadcast/Featured/wiki/V2-Testing).
 
-### Getting started
-- [Getting Started](Getting-Started) — install, declare one flag, read it
-- [Installation](Installation) — full artifact list for Android, iOS, and JVM
+## Featured 1.x
 
-### Core concepts
-- [Declaring Flags](Declaring-Flags) — the `featured { localFlags { } }` DSL and generated code
-- [Reading Flags (Kotlin)](Reading-Flags-Kotlin) — one-shot, reactive, Compose, override/reset
-- [iOS Usage](iOS-Usage) — Swift API via SKIE
-- [Providers](Providers) — all built-in providers plus custom provider interface
+**[Browse the 1.x guides](https://github.com/androidbroadcast/Featured/wiki/V1)** · [Getting started](https://github.com/androidbroadcast/Featured/wiki/Getting-Started) · [Installation](https://github.com/androidbroadcast/Featured/wiki/Installation) · [Sample app](https://github.com/androidbroadcast/Featured/wiki/Sample-App)
 
-### Release builds (dead-code elimination)
-- [Release Optimization](Release-Optimization) — overview and links to platform details
-- [Android — R8 DCE](Android-DCE-R8) — `-assumevalues` generation and verification
-- [iOS — xcconfig DCE](iOS-DCE-xcconfig) — xcconfig generation, Xcode setup, `#if !DISABLE_…`
-
-### Advanced
-- [Multi-Module Setup](Multi-Module-Setup) — plugin per module, `resolveFeatureFlags`, shared `ConfigValues`
-- [Configuration Cache](Configuration-Cache) — CC support status and known gaps
-- [Best Practices](Best-Practices) — flag lifecycle, naming, testing, anti-patterns
-- [Known Limitations](Known-Limitations) — current gaps and workarounds
-- [Debug UI](Debug-UI) — featured-debug-ui
-- [Sample App](Sample-App) — running the sample with DataStore, SharedPreferences, or Firebase
+Use these pages for projects with `localFlags` or `remoteFlags`. They cover [declarations](https://github.com/androidbroadcast/Featured/wiki/Declaring-Flags), [Kotlin readers](https://github.com/androidbroadcast/Featured/wiki/Reading-Flags-Kotlin), [providers](https://github.com/androidbroadcast/Featured/wiki/Providers), [the debug UI](https://github.com/androidbroadcast/Featured/wiki/Debug-UI) and [release optimization](https://github.com/androidbroadcast/Featured/wiki/Release-Optimization). For SwiftPM see the [1.2.0 package note](https://github.com/androidbroadcast/Featured/wiki/V1#swift-package-v120).
