@@ -1,10 +1,36 @@
 # Keep the UI in sync with the current account
 
-Show a cart limit that updates on activation. When the customer changes accounts, draw the new account’s value on the first frame. Use the [checkout group](https://github.com/androidbroadcast/Featured/wiki/V2-Flags#declare-the-group).
+Choose a checkout screen from a live flag, or show a cart limit that updates when the app activates new values. Both examples use the [checkout group](https://github.com/androidbroadcast/Featured/wiki/V2-Flags#declare-the-group).
+
+In a Compose-enabled Android module add `implementation("dev.androidbroadcast.featured:featured-compose:2.0.0-alpha01")`. For shared UI use the same coordinate in `commonMain.dependencies`. The adapter uses Compose Runtime and works with your own UI components.
+
+## Switch checkout screens
+
+This example only needs `newCheckout` from the [README](https://github.com/androidbroadcast/Featured/blob/2.0/README.md). Put the function in the same module as `CheckoutFlags`. Replace `NewCheckoutScreen()` and `ClassicCheckoutScreen()` with your own composables.
+
+```kotlin
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import dev.androidbroadcast.featured.ConfigValues
+import dev.androidbroadcast.featured.compose.collectAsState
+import example.checkout.CheckoutFlags
+
+@Composable
+fun CheckoutScreen(values: ConfigValues) {
+    val useNewCheckout by values.collectAsState(CheckoutFlags.newCheckout)
+    if (useNewCheckout) NewCheckoutScreen() else ClassicCheckoutScreen()
+}
+```
+
+Call `CheckoutScreen(session.configValues)` with the [current account’s session](https://github.com/androidbroadcast/Featured/wiki/V2-Sessions#own-the-session-at-the-account-boundary). Compose reads the current flag on the first frame. With the README default and no remote value, you see the classic screen.
+
+Fetching `checkout_enabled=true` leaves that screen in place. When the app [activates the value](https://github.com/androidbroadcast/Featured/wiki/V2-Updates), Compose switches to the new screen. It switches back if the flag becomes false.
+
+Use this live flag to choose which checkout to open. To keep a customer on the same screen while they pay, [take a snapshot when the order begins](https://github.com/androidbroadcast/Featured/wiki/V2-Sessions#take-one-snapshot-per-order) and use `order.newCheckout` for the rest of that order.
 
 ## Observe a single value
 
-In a Compose-enabled Android module add `implementation("dev.androidbroadcast.featured:featured-compose:2.0.0-alpha01")`. For shared UI use the same coordinate in `commonMain.dependencies`. The adapter uses Compose Runtime and works with your own UI components.
+Add [`maxItems`](https://github.com/androidbroadcast/Featured/wiki/V2-Flags#declare-the-group) to the same group to show a live cart limit.
 
 ```kotlin
 import androidx.compose.runtime.Composable
