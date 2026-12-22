@@ -126,7 +126,7 @@ The BOM does not set the version of a Gradle plugin. The plugin handles its opti
 | Small Android app | 9.1.0 | 2.3.0 | 9.0.0 |
 | JVM | 9.0.0 | 2.3.0 | — |
 
-The optional optimization runs only with Kotlin 2.4.21. Other tested compilers use the generated readers directly. See [build behavior](https://github.com/androidbroadcast/Featured/wiki/V2-Builds).
+The Android quick start also works with AGP 9.2.1 using its built-in Kotlin without a separate Kotlin plugin declaration. The optional optimization runs only with Kotlin 2.4.21. Other tested compilers use the generated readers directly. See [build behavior](https://github.com/androidbroadcast/Featured/wiki/V2-Builds).
 
 ---
 

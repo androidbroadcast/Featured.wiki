@@ -19,7 +19,7 @@ dependencies {
 }
 ```
 
-In a KMP project, use `implementation("dev.androidbroadcast.featured:featured-testing:2.0.0-alpha01")` inside `commonTest.dependencies`. Use the existing test runner. For the suspending examples call the functions from `runTest` with the project’s `kotlinx-coroutines-test` dependency.
+For a KMP project, use `implementation("dev.androidbroadcast.featured:featured-testing:2.0.0-alpha01")` inside `commonTest.dependencies`. Use the existing test runner. For the suspending examples call the functions from `runTest` with the project’s `kotlinx-coroutines-test` dependency.
 
 ## Test both routes
 
